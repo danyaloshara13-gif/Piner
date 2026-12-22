@@ -1,0 +1,43 @@
+name: Build Chessing 1.1.1 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          mkdir -p project
+          unzip -q Chessing-1.1.1.zip -d project
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Install (also installs Stockfish 19)
+        working-directory: project/chessing
+        run: npm install
+      - name: Build web app
+        working-directory: project/chessing
+        run: npm run build
+      - name: Create Android project
+        working-directory: project/chessing
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Build APK
+        working-directory: project/chessing/android
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chessing-1.1.1-debug-apk
+          path: "**/outputs/apk/debug/*.apk"
+          if-no-files-found: error
